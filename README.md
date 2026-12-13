@@ -1,6 +1,6 @@
 # Borrame
 
-Real-time invisibility effect built with **Python**, **OpenCV**, and **MediaPipe**. You capture an empty background first, and whenever you close your fist in front of the camera, your body region is replaced with the saved background while showing hand landmarks and detection overlays.
+Personal computer vision project built to experiment with real-time object and hand detection using **Python**, **OpenCV**, and **MediaPipe Tasks** (`EfficientDet-Lite0` + `Hand Landmarker`). You capture an empty background first, and whenever you close your fist in front of the camera, your body region is replaced with the saved background while showing hand landmarks and detection overlays.
 
 ![Borrame launcher](screenshots/ui.png)
 

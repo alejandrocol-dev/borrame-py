@@ -1,73 +1,62 @@
 # Borrame
 
-Real-time computer vision system built with Python, OpenCV, and MediaPipe. The application generates an interactive invisibility effect by detecting when the user closes their fist, replacing their body region with a previously captured static background, while simultaneously providing hand skeletal tracking and spatial metrics.
+Real-time invisibility effect built with **Python**, **OpenCV**, and **MediaPipe**. You capture an empty background first, and whenever you close your fist in front of the camera, your body region is replaced with the saved background while showing hand landmarks and detection overlays.
 
----
+![Borrame launcher](screenshots/ui.png)
 
-## Key Features
+## Features
 
-- **Background Segmentation and Replacement**: Dynamic real-time replacement of the user's segmented area with minimal latency.
-- **Hand Skeletal Tracking (MediaPipe Hand Landmarker)**:
-  - Detection of 21 anatomical keypoints of the hand.
-  - Continuous Euclidean distance calculation between fingertips and the wrist joint.
-  - Gesture state classification (open hand vs. closed fist).
-  - Temporal hysteresis filter (*debouncer*) to stabilize state transitions and mitigate false positives due to occlusion.
-- **Human Presence Detection (Bounding Box)**: Continuous localization of the user within the frame using TensorFlow Lite-based models.
-- **User Interface (Tkinter)**: Integrated dark-themed control panel, guided background capture wizard, and visual overlay selectors.
-- **Live Information Display (HUD)**: On-screen video overlay featuring status indicators, frames per second (FPS), and quick controls.
-
----
+- **Background Replacement:** detects the person's bounding box with MediaPipe (`efficientdet_lite0.tflite`) and replaces that region with the captured static background when a closed fist is detected.
+- **Hand Gesture Detection (`hand_landmarker.task`):**
+  - Tracks 21 hand landmarks in real time.
+  - Compares fingertip-to-wrist vs. knuckle-to-wrist distances to count extended fingers (open hand vs. closed fist).
+  - Uses a simple frame-based debounce filter (`KeepState`) so the effect doesn't flicker on brief occlusions.
+- **Desktop Control Panel (Tkinter):** launcher with a 5-second countdown to capture the empty background and toggles for overlays.
+- **On-Screen HUD:** displays active overlays, averaged FPS, and keyboard shortcuts.
 
 ## Repository Structure
 
 ```text
-├── main.py                     # Graphical user interface and main loop
-├── borrame.py                  # Processing module and invisibility logic
-├── utils.py                    # Hand classifiers, detectors, and helper utilities
-├── requirements.txt            # Project dependency specifications
-├── efficientdet_lite0.tflite   # Object/person detection model
-├── hand_landmarker.task        # MediaPipe hand landmarker model
-├── selfie_segmenter.tflite     # Silhouette segmentation model
-├── .gitignore                  # Git ignore patterns
-└── README.md                   # Project technical documentation
+├── main.py                     # Tkinter UI, camera loop, and HUD
+├── borrame.py                  # Core frame-processing class (Borrame)
+├── utils.py                    # PersonDetector, HandStateClassifier, and KeepState
+├── requirements.txt            # Python dependencies
+├── efficientdet_lite0.tflite   # MediaPipe person detection model
+├── hand_landmarker.task        # MediaPipe hand landmark model
+├── screenshots/                # App screenshots
+└── README.md
 ```
 
----
+## Requirements
 
-## System Requirements
+- **Python:** 3.9 or higher (MediaPipe prebuilt wheels generally target Python 3.9–3.12).
+- **Webcam:** 720p (1280×720) recommended.
+- **OS:** Windows, Linux, or macOS.
 
-- **Python**: Version 3.9 or higher.
-- **Webcam**: Recommended minimum resolution of 720p (1280x720).
-- **Operating System**: Compatible with Windows, Linux, and macOS.
+## Installation
 
----
-
-## Installation and Setup
-
-1. **Clone the repository**:
+1. **Clone the repository:**
    ```bash
-   git clone https://github.com/alejandrocol-dev/BorradorPY.git
-   cd BorradorPY
+   git clone https://github.com/alejandrocol-dev/borrame-py.git
+   cd borrame-py
    ```
 
-2. **Create and activate a virtual environment (recommended)**:
-   - On Windows:
+2. **Create and activate a virtual environment:**
+   - Windows (PowerShell):
      ```powershell
      python -m venv .venv
-     .\.venv\Scripts\activate
+     .\.venv\Scripts\Activate.ps1
      ```
-   - On Linux/macOS:
+   - Linux / macOS:
      ```bash
      python3 -m venv .venv
      source .venv/bin/activate
      ```
 
-3. **Install dependencies**:
+3. **Install dependencies:**
    ```bash
    pip install -r requirements.txt
    ```
-
----
 
 ## Usage
 
@@ -75,33 +64,17 @@ Real-time computer vision system built with Python, OpenCV, and MediaPipe. The a
 python main.py
 ```
 
----
+On Windows, you can also run `pythonw main.py` to open the launcher without a console window.
 
-## Operational Workflow
+1. Click **1. Capturar fondo** and step out of frame during the 5-second countdown.
+2. Click **2. Iniciar** and stand in front of the camera.
+3. **Open hand:** normal view with overlays. **Closed fist:** replaces your detected region with the saved background.
 
-1. **Step 1 - Background Capture**:
-   - Click the `1. Capturar Fondo` button.
-   - Clear the camera's field of view during the 5-second countdown.
-2. **Step 2 - Start the System**:
-   - Click the `2. Iniciar Borrame` button.
-   - Position yourself in front of the camera within the frame.
-3. **Gesture Control**:
-   - **Open hand**: Normal display with skeletal overlay and measurement vectors.
-   - **Closed fist**: Activates the invisibility effect over the user.
+## Keyboard Controls (Camera Mode)
 
----
-
-## Real-Time Controls (Camera Mode)
-
-| Key | Function |
+| Key | Action |
 |:---:|---|
-| `B` | Toggle bounding box visibility. |
-| `H` | Toggle hand skeletal landmarks visibility. |
-| `C` | Recapture background frame on the fly. |
-| `Q` / `Esc` | Exit capture mode and return to the main interface. |
-
----
-
-## License
-
-This project is distributed under the terms of the MIT License. For more information, see the [LICENSE](LICENSE) file.
+| `B` | Toggle person bounding box |
+| `H` | Toggle hand skeleton overlay |
+| `C` | Recapture background on the fly |
+| `Q` / `Esc` | Exit camera mode and return to launcher |

@@ -1,6 +1,7 @@
-import tkinter as tk
-from tkinter import ttk, messagebox
 import time
+from typing import Optional
+import tkinter as tk
+from tkinter import messagebox
 import cv2
 import numpy as np
 from borrame import Borrame
@@ -8,205 +9,146 @@ from borrame import Borrame
 
 BACKGROUND_FILE = "bg.jpg"
 CAPTURE_COUNTDOWN_SECONDS = 5
+WINDOW_NAME = "Borrame"
 
 
 class BorrameApp:
     def __init__(self) -> None:
         self.root = tk.Tk()
         self.root.title("Borrame")
-        self.root.geometry("600x310")
-        self.root.minsize(540, 280)
-        self.root.configure(bg="#12131c")
+        self.root.geometry("470x230")
+        self.root.minsize(450, 220)
+        self.root.configure(bg="#1e1e1e")
 
-        self.backgroundImage: np.ndarray | None = None
-        self.statusVar = tk.StringVar(
-            value="Paso 1: Despeja el área frente a la cámara y captura el fondo vacío."
+        self.background_image: Optional[np.ndarray] = None
+        self.status_var = tk.StringVar(
+            value="Paso 1: despeja el area frente a la camara y captura el fondo."
         )
+        self.draw_bbox_var = tk.BooleanVar(value=True)
+        self.draw_hand_var = tk.BooleanVar(value=True)
 
-        # Variables de visualización
-        self.drawBboxVar = tk.BooleanVar(value=True)
-        self.drawHandVar = tk.BooleanVar(value=True)
+        self._build_ui()
 
-        self._setupStyles()
-        self._buildUI()
-
-    def _setupStyles(self) -> None:
-        style = ttk.Style(self.root)
-        style.theme_use("clam")
-
-        # Configuración de paleta oscura
-        style.configure("Dark.TFrame", background="#12131c")
-        style.configure("Card.TFrame", background="#1c1e2b", relief="flat")
-        
-        style.configure(
-            "Title.TLabel", 
-            background="#12131c", 
-            foreground="#00f2fe", 
-            font=("Segoe UI", 24, "bold")
-        )
-        style.configure(
-            "Status.TLabel", 
-            background="#12131c", 
-            foreground="#4fd1c5", 
-            font=("Segoe UI", 9, "italic")
-        )
-
-        # Eliminar bordes punteados de foco en Checkbuttons
-        style.layout("Dark.TCheckbutton", [
-            ("Checkbutton.padding", {
-                "sticky": "nswe",
-                "children": [
-                    ("Checkbutton.indicator", {"side": "left", "sticky": ""}),
-                    ("Checkbutton.label", {"side": "left", "sticky": ""})
-                ]
-            })
-        ])
-        style.configure(
-            "Dark.TCheckbutton", 
-            background="#1c1e2b", 
-            foreground="#edf2f7", 
-            font=("Segoe UI", 10),
-            focuscolor="",
-            focusthickness=0
-        )
-        style.map(
-            "Dark.TCheckbutton",
-            background=[("active", "#1c1e2b")],
-            foreground=[("active", "#00f2fe")]
-        )
-
-        # Eliminar bordes punteados de foco en Botones
-        style.layout("Primary.TButton", [
-            ("Button.padding", {
-                "sticky": "nswe",
-                "children": [
-                    ("Button.label", {"sticky": "nswe"})
-                ]
-            })
-        ])
-        style.configure(
-            "Primary.TButton", 
-            background="#4f46e5", 
-            foreground="#ffffff", 
-            font=("Segoe UI", 11, "bold"),
-            borderwidth=0,
-            focuscolor="",
-            focusthickness=0
-        )
-        style.map(
-            "Primary.TButton",
-            background=[("active", "#4338ca"), ("disabled", "#2d3748")],
-            foreground=[("disabled", "#718096")]
-        )
-
-        style.layout("Secondary.TButton", [
-            ("Button.padding", {
-                "sticky": "nswe",
-                "children": [
-                    ("Button.label", {"sticky": "nswe"})
-                ]
-            })
-        ])
-        style.configure(
-            "Secondary.TButton", 
-            background="#0d9488", 
-            foreground="#ffffff", 
-            font=("Segoe UI", 11, "bold"),
-            borderwidth=0,
-            focuscolor="",
-            focusthickness=0
-        )
-        style.map(
-            "Secondary.TButton",
-            background=[("active", "#0f766e"), ("disabled", "#2d3748")],
-            foreground=[("disabled", "#718096")]
-        )
-
-    def _buildUI(self) -> None:
-        container = ttk.Frame(self.root, padding=25, style="Dark.TFrame")
+    def _build_ui(self) -> None:
+        container = tk.Frame(self.root, bg="#1e1e1e", padx=20, pady=18)
         container.pack(fill="both", expand=True)
 
-        # Encabezado limpio
-        headerFrame = ttk.Frame(container, style="Dark.TFrame")
-        headerFrame.pack(fill="x", pady=(0, 15))
-
-        title = ttk.Label(headerFrame, text="Borrame", style="Title.TLabel")
-        title.pack(anchor="w")
-
-        # Panel de acciones y opciones
-        card = ttk.Frame(container, padding=18, style="Card.TFrame")
-        card.pack(fill="both", expand=True, pady=(0, 15))
-
-        # Botones principales
-        btnRow = ttk.Frame(card, style="Card.TFrame")
-        btnRow.pack(fill="x", pady=(0, 15))
-
-        self.captureBtn = ttk.Button(
-            btnRow,
-            text="📷  1. Capturar Fondo",
-            style="Secondary.TButton",
-            command=self.captureBackground,
-            takefocus=False
+        title = tk.Label(
+            container,
+            text="Borrame",
+            bg="#1e1e1e",
+            fg="#f3f4f6",
+            font=("Segoe UI", 16, "bold"),
         )
-        self.captureBtn.pack(side="left", ipady=6, ipadx=12)
+        title.pack(anchor="w", pady=(0, 12))
 
-        self.startBtn = ttk.Button(
-            btnRow,
-            text="▶  2. Iniciar Borrame",
-            style="Primary.TButton",
-            command=self.startApp,
+        card = tk.Frame(container, bg="#252526", padx=16, pady=16)
+        card.pack(fill="both", expand=True, pady=(0, 12))
+
+        btn_row = tk.Frame(card, bg="#252526")
+        btn_row.pack(fill="x", pady=(0, 14))
+
+        self.capture_btn = tk.Button(
+            btn_row,
+            text="1. Capturar fondo",
+            command=self.capture_background,
+            bg="#3a3d41",
+            fg="#f3f4f6",
+            activebackground="#4b4f54",
+            activeforeground="#ffffff",
+            font=("Segoe UI", 10),
+            bd=0,
+            padx=14,
+            pady=7,
+            cursor="hand2",
+        )
+        self.capture_btn.pack(side="left")
+
+        self.start_btn = tk.Button(
+            btn_row,
+            text="2. Iniciar",
+            command=self.start_app,
             state="disabled",
-            takefocus=False
+            bg="#2d2f33",
+            fg="#ffffff",
+            activebackground="#1d4ed8",
+            activeforeground="#ffffff",
+            disabledforeground="#71717a",
+            font=("Segoe UI", 10, "bold"),
+            bd=0,
+            padx=14,
+            pady=7,
+            cursor="hand2",
         )
-        self.startBtn.pack(side="left", padx=(12, 0), ipady=6, ipadx=12)
+        self.start_btn.pack(side="left", padx=(10, 0))
 
-        ttk.Separator(card, orient="horizontal").pack(fill="x", pady=(0, 14))
+        opts_row = tk.Frame(card, bg="#252526")
+        opts_row.pack(fill="x")
 
-        # Opciones con checkboxes limpios sin líneas punteadas
-        optsRow = ttk.Frame(card, style="Card.TFrame")
-        optsRow.pack(fill="x")
+        tk.Checkbutton(
+            opts_row,
+            text="Mostrar cuadro de persona",
+            variable=self.draw_bbox_var,
+            bg="#252526",
+            fg="#d4d4d8",
+            selectcolor="#1e1e1e",
+            activebackground="#252526",
+            activeforeground="#ffffff",
+            font=("Segoe UI", 9),
+            bd=0,
+            highlightthickness=0,
+        ).pack(side="left", padx=(0, 16))
 
-        ttk.Checkbutton(
-            optsRow,
-            text="Dibujar contorno verde de persona",
-            variable=self.drawBboxVar,
-            style="Dark.TCheckbutton",
-            takefocus=False
-        ).pack(side="left", padx=(0, 25))
-
-        ttk.Checkbutton(
-            optsRow,
-            text="Dibujar esqueleto de mano y mediciones IA",
-            variable=self.drawHandVar,
-            style="Dark.TCheckbutton",
-            takefocus=False
+        tk.Checkbutton(
+            opts_row,
+            text="Mostrar esqueleto de mano",
+            variable=self.draw_hand_var,
+            bg="#252526",
+            fg="#d4d4d8",
+            selectcolor="#1e1e1e",
+            activebackground="#252526",
+            activeforeground="#ffffff",
+            font=("Segoe UI", 9),
+            bd=0,
+            highlightthickness=0,
         ).pack(side="left")
 
-        # Barra de estado
-        statusLabel = ttk.Label(container, textvariable=self.statusVar, style="Status.TLabel", wraplength=580)
-        statusLabel.pack(anchor="w")
-
-    def captureBackground(self) -> None:
-        self.statusVar.set(
-            f"Abriendo cámara. Sal del plano antes de que finalice la cuenta atrás de {CAPTURE_COUNTDOWN_SECONDS}s..."
+        status_label = tk.Label(
+            container,
+            textvariable=self.status_var,
+            bg="#1e1e1e",
+            fg="#a1a1aa",
+            font=("Segoe UI", 9),
+            wraplength=420,
+            justify="left",
         )
-        self.root.update_idletasks()
-        winName = "Borrame"
+        status_label.pack(anchor="w")
 
+    def _open_camera(self) -> Optional[cv2.VideoCapture]:
         cap = cv2.VideoCapture(0)
         if not cap.isOpened():
-            messagebox.showerror("Error de Cámara", "No se pudo acceder a la webcam.")
-            self.statusVar.set("Error: Cámara no disponible.")
-            return
+            messagebox.showerror("Error de camara", "No se pudo acceder a la webcam.")
+            self.status_var.set("Error: camara no disponible.")
+            return None
 
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+        cv2.namedWindow(WINDOW_NAME, cv2.WINDOW_NORMAL)
+        cv2.resizeWindow(WINDOW_NAME, 1024, 576)
+        return cap
 
-        cv2.namedWindow(winName, cv2.WINDOW_NORMAL)
-        cv2.resizeWindow(winName, 1024, 576)
+    def capture_background(self) -> None:
+        self.status_var.set(
+            f"Abriendo camara. Sali del plano antes de que termine la cuenta regresiva ({CAPTURE_COUNTDOWN_SECONDS}s)..."
+        )
+        self.root.update_idletasks()
+
+        cap = self._open_camera()
+        if cap is None:
+            return
 
         frame = None
-        startTime = time.time()
+        start_time = time.time()
 
         try:
             while True:
@@ -214,77 +156,60 @@ class BorrameApp:
                 if not ret:
                     continue
 
-                elapsed = time.time() - startTime
+                elapsed = time.time() - start_time
                 remaining = max(0, int(CAPTURE_COUNTDOWN_SECONDS - elapsed + 0.999))
 
                 preview = frame.copy()
+                cv2.rectangle(preview, (25, 25), (470, 145), (30, 30, 30), -1)
+                cv2.rectangle(preview, (25, 25), (470, 145), (120, 120, 120), 1)
+                cv2.putText(preview, "CAPTURANDO FONDO", (40, 58), cv2.FONT_HERSHEY_SIMPLEX, 0.72, (240, 240, 240), 2, cv2.LINE_AA)
+                cv2.putText(preview, "Sali del encuadre...", (40, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (190, 190, 190), 1, cv2.LINE_AA)
+                cv2.putText(preview, f"Foto en: {remaining}s", (40, 128), cv2.FONT_HERSHEY_SIMPLEX, 0.85, (120, 230, 150), 2, cv2.LINE_AA)
 
-                # Cartel visual de cuenta regresiva
-                cv2.rectangle(preview, (25, 25), (520, 160), (20, 20, 30), -1)
-                cv2.rectangle(preview, (25, 25), (520, 160), (0, 242, 254), 2)
-
-                cv2.putText(preview, "CAPTURANDO FONDO VACIO", (40, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.75, (0, 242, 254), 2, cv2.LINE_AA)
-                cv2.putText(preview, "Por favor, sal del encuadre...", (40, 95), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (200, 200, 200), 1, cv2.LINE_AA)
-                cv2.putText(preview, f"Foto en: {remaining} segundos", (40, 140), cv2.FONT_HERSHEY_SIMPLEX, 0.95, (0, 255, 120), 2, cv2.LINE_AA)
-
-                cv2.imshow(winName, preview)
-                self.statusVar.set(f"Capturando fondo en {remaining}s. Mantén el plano despejado.")
+                cv2.imshow(WINDOW_NAME, preview)
+                self.status_var.set(f"Capturando fondo en {remaining}s...")
                 self.root.update_idletasks()
 
                 key = cv2.waitKey(1) & 0xFF
-                if key in (27, ord("q")):
-                    self.statusVar.set("Captura cancelada por el usuario.")
-                    return
-                if cv2.getWindowProperty(winName, cv2.WND_PROP_VISIBLE) < 1:
-                    self.statusVar.set("Captura cancelada.")
+                if key in (27, ord("q")) or cv2.getWindowProperty(WINDOW_NAME, cv2.WND_PROP_VISIBLE) < 1:
+                    self.status_var.set("Captura cancelada.")
                     return
 
                 if elapsed >= CAPTURE_COUNTDOWN_SECONDS:
                     break
 
             if frame is None:
-                messagebox.showerror("Error", "No se pudo obtener imagen de la cámara.")
+                messagebox.showerror("Error", "No se pudo obtener imagen de la camara.")
                 return
         finally:
             cap.release()
-            cv2.destroyWindow(winName)
+            cv2.destroyWindow(WINDOW_NAME)
 
-        self.backgroundImage = frame.copy()
-        cv2.imwrite(BACKGROUND_FILE, self.backgroundImage)
-        self.statusVar.set("✓ Fondo capturado exitosamente. ¡Listo para iniciar!")
-        self.startBtn.config(state="normal")
+        self.background_image = frame.copy()
+        cv2.imwrite(BACKGROUND_FILE, self.background_image)
+        self.status_var.set("Fondo capturado. Listo para iniciar.")
+        self.start_btn.config(state="normal", bg="#2563eb")
 
-    def startApp(self) -> None:
-        if self.backgroundImage is None:
+    def start_app(self) -> None:
+        if self.background_image is None:
             messagebox.showinfo("Fondo requerido", "Primero captura una imagen de fondo.")
             return
 
         self.root.withdraw()
         try:
-            self.runMainLoop()
+            self.run_main_loop()
         finally:
             self.root.deiconify()
 
-    def runMainLoop(self) -> None:
-        appWin = "Borrame"
-        engine = Borrame(
-            bgImage=self.backgroundImage,
-            fps=30
-        )
-
-        cap = cv2.VideoCapture(0)
-        if not cap.isOpened():
-            messagebox.showerror("Error de Cámara", "No se pudo abrir la cámara.")
+    def run_main_loop(self) -> None:
+        engine = Borrame(bg_image=self.background_image, fps=30)
+        cap = self._open_camera()
+        if cap is None:
             return
 
-        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
-
-        cv2.namedWindow(appWin, cv2.WINDOW_NORMAL)
-        cv2.resizeWindow(appWin, 1024, 576)
-
-        prevTime = time.time()
-        fpsDisplay = 30
+        fps_display = 0
+        fps_frames = 0
+        fps_timer = time.time()
 
         try:
             while True:
@@ -292,41 +217,42 @@ class BorrameApp:
                 if not ret:
                     break
 
-                # Procesar fotograma con el motor Bórrame (reemplazo limpio y directo)
-                outputFrame = engine.processFrame(
+                output = engine.process_frame(
                     frame,
-                    drawBbox=self.drawBboxVar.get(),
-                    drawHand=self.drawHandVar.get()
+                    draw_bbox=self.draw_bbox_var.get(),
+                    draw_hand=self.draw_hand_var.get(),
                 )
 
-                # Calcular FPS
+                # Promedia FPS cada 0.3s para que el numero sea legible
+                fps_frames += 1
                 now = time.time()
-                fpsDisplay = int(1.0 / max(0.001, now - prevTime))
-                prevTime = now
+                if now - fps_timer >= 0.3:
+                    fps_display = int(fps_frames / (now - fps_timer))
+                    fps_frames = 0
+                    fps_timer = now
 
-                # Barra superior informativa limpia
-                hud_bg = outputFrame[:42, :].astype(np.float32)
-                outputFrame[:42, :] = np.clip(hud_bg * 0.35 + np.array([20, 20, 30]) * 0.65, 0, 255).astype(np.uint8)
+                width = output.shape[1]
+                cv2.rectangle(output, (0, 0), (width, 38), (30, 30, 30), -1)
 
-                bbox_str = f"Cuadro Verde [B]: {'ON' if self.drawBboxVar.get() else 'OFF'}"
-                hand_str = f"Esqueleto Mano [H]: {'ON' if self.drawHandVar.get() else 'OFF'}"
-                hud_text = f"BORRAME  |  {bbox_str}  |  {hand_str}  |  FPS: {fpsDisplay}  |  Recapturar [C]  |  Salir [Q]"
-                cv2.putText(outputFrame, hud_text, (15, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (0, 242, 254), 1, cv2.LINE_AA)
+                bbox_str = "ON" if self.draw_bbox_var.get() else "OFF"
+                hand_str = "ON" if self.draw_hand_var.get() else "OFF"
+                hud = f"BORRAME  |  Caja [B]: {bbox_str}  |  Mano [H]: {hand_str}  |  FPS: {fps_display}  |  Fondo [C]  |  Salir [Q]"
+                cv2.putText(output, hud, (15, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (235, 235, 235), 1, cv2.LINE_AA)
 
-                cv2.imshow(appWin, outputFrame)
+                cv2.imshow(WINDOW_NAME, output)
 
                 key = cv2.waitKey(1) & 0xFF
-                if key in (27, ord("q")): # Salir
+                if key in (27, ord("q")):
                     break
-                elif key == ord("b"): # Alternar contorno verde
-                    self.drawBboxVar.set(not self.drawBboxVar.get())
-                elif key == ord("h"): # Alternar esqueleto de mano
-                    self.drawHandVar.set(not self.drawHandVar.get())
-                elif key == ord("c"): # Recapturar fondo en vivo
-                    engine.loadBackgroundImage(frame)
+                elif key == ord("b"):
+                    self.draw_bbox_var.set(not self.draw_bbox_var.get())
+                elif key == ord("h"):
+                    self.draw_hand_var.set(not self.draw_hand_var.get())
+                elif key == ord("c"):
+                    engine.load_background(frame)
                     cv2.imwrite(BACKGROUND_FILE, frame)
 
-                if cv2.getWindowProperty(appWin, cv2.WND_PROP_VISIBLE) < 1:
+                if cv2.getWindowProperty(WINDOW_NAME, cv2.WND_PROP_VISIBLE) < 1:
                     break
         finally:
             cap.release()
